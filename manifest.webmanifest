@@ -1,0 +1,36 @@
+{
+  "name": "Portal Bank Soal MTs. Nurul Huda Al Husaeni",
+  "short_name": "Portal Bank Soal MTs. Nu",
+  "description": "Aplikasi pengelolaan bank soal, penilaian ujian, e-raport PDF A4, e-sertifikat, dan LJK Scanner.",
+  "lang": "id",
+  "start_url": "/manajemen-soal-dan-raport/",
+  "scope": "/manajemen-soal-dan-raport/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F5F0",
+  "theme_color": "#12352C",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
