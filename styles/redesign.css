@@ -1750,9 +1750,23 @@ button.bu-metric-card:hover {
     align-items: start;
 }
 
+/* Mode mobile / single-column: Daftar Siswa di atas, Form Input Siswa di bawah */
+#tabAdminSiswa .bu-siswa-workspace > #formCardKelolaSiswa {
+    order: 2;
+}
+
+#tabAdminSiswa .bu-siswa-workspace > .settings-card:not(#formCardKelolaSiswa) {
+    order: 1;
+}
+
 @media (min-width: 1120px) {
     #tabAdminSiswa .bu-siswa-workspace {
         grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+    }
+
+    #tabAdminSiswa .bu-siswa-workspace > #formCardKelolaSiswa,
+    #tabAdminSiswa .bu-siswa-workspace > .settings-card:not(#formCardKelolaSiswa) {
+        order: 0;
     }
 }
 
@@ -4804,6 +4818,619 @@ body.pwa-gate-open {
     min-width: 34px;
     min-height: 34px;
     padding: 0;
+    flex-shrink: 0;
+}
+
+/* --- JADWAL SUB-TABS & DENAH / MEJA / KARTU MOBILE-FIRST (Antislop: R-03, R-12, R-14, R-25, R-34) --- */
+
+/* Sub-tab Jadwal (3 tab): tidak pernah bertumpuk atau terpotong pada layar 320px-430px */
+#jadwalSubTabs.bu-segmented-tabs {
+    scroll-snap-type: x proximity;
+    gap: 4px;
+}
+
+#jadwalSubTabs.bu-segmented-tabs .nav-item {
+    flex: 1 0 auto;
+}
+
+#jadwalSubTabs.bu-segmented-tabs .nav-link {
+    padding: 8px 12px !important;
+    min-height: 44px;
+    font-size: 0.8125rem;
+    gap: 6px;
+    scroll-snap-align: start;
+}
+
+@media (max-width: 480px) {
+    #jadwalSubTabs.bu-segmented-tabs .nav-item {
+        flex: 1 1 0;
+    }
+
+    #jadwalSubTabs.bu-segmented-tabs .nav-link i {
+        display: none;
+    }
+
+    #jadwalSubTabs.bu-segmented-tabs .nav-link {
+        padding: 8px 6px !important;
+        font-size: 0.76rem;
+    }
+}
+
+/* Workspace Denah, Meja & Kartu: 3-state reflow (Phone <640px, Tablet 640-1119px, Desktop >=1120px) */
+#tabAdministrasiRuang {
+    padding-bottom: 72px;
+}
+
+@media (min-width: 1024px) {
+    #tabAdministrasiRuang {
+        padding-bottom: 12px;
+    }
+}
+
+.bu-ruang-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    width: 100%;
+}
+
+@media (min-width: 1120px) {
+    .bu-ruang-workspace {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 20px;
+    }
+}
+
+.bu-ruang-panel {
+    background: var(--bu-surface);
+    border: 1px solid var(--bu-border);
+    border-radius: var(--bu-radius-md);
+    padding: 16px 14px;
+    min-width: 0;
+}
+
+@media (min-width: 640px) {
+    .bu-ruang-panel {
+        padding: 20px;
+    }
+}
+
+.bu-ruang-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--bu-border);
+}
+
+.bu-ruang-panel-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--bu-ink);
+    margin: 0 0 2px;
+    line-height: 1.3;
+}
+
+.bu-ruang-panel-sub {
+    font-size: 0.8rem;
+    color: var(--bu-muted);
+    margin: 0;
+    line-height: 1.4;
+}
+
+.bu-ruang-divider-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--bu-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding-top: 14px;
+    margin-top: 4px;
+    border-top: 1px solid var(--bu-border);
+}
+
+/* Input & select register mobile >= 44px */
+#tabAdministrasiRuang .form-control,
+#tabAdministrasiRuang .form-select {
+    min-height: 44px;
+    font-size: 0.9rem;
+    border-radius: var(--bu-radius-sm);
+}
+
+#tabAdministrasiRuang .form-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--bu-ink);
+    margin-bottom: 5px;
+    line-height: 1.3;
+}
+
+/* Class selector chips: tap target nyaman & state terpilih jelas */
+.bu-ruang-class-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bu-ruang-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 6px 12px;
+    border: 1px solid var(--bu-border-strong);
+    border-radius: var(--bu-radius-sm);
+    background: var(--bu-canvas);
+    color: var(--bu-ink);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.bu-ruang-chip:has(input:checked) {
+    border-color: var(--bu-primary);
+    background: var(--bu-primary-soft);
+    color: var(--bu-ink);
+    font-weight: 600;
+}
+
+.bu-ruang-chip .form-check-input {
+    margin: 0;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.bu-ruang-chip-count {
+    font-size: 0.78rem;
+    color: var(--bu-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.bu-ruang-inline-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.bu-ruang-inline-btn {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: var(--bu-radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--bu-primary);
+    cursor: pointer;
+}
+
+.bu-ruang-inline-btn:hover {
+    background: var(--bu-primary-soft);
+}
+
+.bu-ruang-inline-btn.is-muted {
+    color: var(--bu-muted);
+}
+
+.bu-ruang-inline-btn.is-muted:hover {
+    background: var(--bu-surface-subtle);
+}
+
+/* Checkboxes opsi kartu: target nyaman tanpa sempit */
+.bu-ruang-check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bu-ruang-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: var(--bu-radius-sm);
+    background: var(--bu-canvas);
+    color: var(--bu-ink);
+    font-size: 0.82rem;
+    line-height: 1.38;
+    cursor: pointer;
+}
+
+.bu-ruang-check-row .form-check-input {
+    margin-top: 2px;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.bu-ruang-check-row.is-disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+}
+
+/* 3-col stat bar: seragam, label singkat tanpa patah kata */
+.bu-ruang-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.bu-ruang-stat-item {
+    background: var(--bu-canvas);
+    border: 1px solid var(--bu-border);
+    border-radius: var(--bu-radius-sm);
+    padding: 10px 8px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.bu-ruang-stat-lbl {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--bu-muted);
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.bu-ruang-stat-val {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--bu-ink);
+    line-height: 1.25;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bu-ruang-stat-val.is-primary {
+    color: var(--bu-primary);
+}
+
+.bu-ruang-stat-val.is-accent {
+    color: var(--bu-accent);
+}
+
+/* 3 Print CTA Buttons: hierarki jelas (1 utama + 2 sekunder), teks rata kiri tanpa badge sempit */
+.bu-ruang-cta-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+@media (min-width: 640px) and (max-width: 1119.98px) {
+    .bu-ruang-cta-stack {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+.bu-ruang-print-btn {
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 14px;
+    border-radius: var(--bu-radius-sm);
+    border: 1.5px solid var(--bu-border-strong);
+    background: var(--bu-surface);
+    color: var(--bu-ink);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.bu-ruang-print-btn:hover {
+    background: var(--bu-primary-soft);
+    border-color: var(--bu-primary);
+}
+
+.bu-ruang-print-btn:active {
+    background: var(--bu-surface-subtle);
+}
+
+.bu-ruang-print-btn.is-primary {
+    background: var(--bu-primary);
+    border-color: var(--bu-primary);
+    color: var(--bu-primary-ink);
+}
+
+.bu-ruang-print-btn.is-primary:hover {
+    background: var(--bu-primary-hover);
+    border-color: var(--bu-primary-hover);
+}
+
+.bu-ruang-print-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--bu-radius-sm);
+    background: var(--bu-primary-soft);
+    color: var(--bu-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.bu-ruang-print-btn.is-primary .bu-ruang-print-icon {
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--bu-primary-ink);
+}
+
+.bu-ruang-print-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.bu-ruang-print-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.bu-ruang-print-meta {
+    font-size: 0.76rem;
+    color: var(--bu-muted);
+    line-height: 1.25;
+}
+
+.bu-ruang-print-btn.is-primary .bu-ruang-print-meta {
+    color: var(--bu-primary-ink);
+    opacity: 0.88;
+}
+
+.bu-ruang-print-chevron {
+    font-size: 0.95rem;
+    opacity: 0.7;
+    flex-shrink: 0;
+}
+
+/* Ringkasan Pembagian Ruang: mobile list card (<640px) & tabel bersih (>=640px) */
+.bu-ruang-summary-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bu-ruang-summary-desktop {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .bu-ruang-summary-mobile {
+        display: none;
+    }
+
+    .bu-ruang-summary-desktop {
+        display: block;
+    }
+}
+
+.bu-ruang-room-row {
+    background: var(--bu-canvas);
+    border: 1px solid var(--bu-border);
+    border-radius: var(--bu-radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bu-ruang-room-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.bu-ruang-room-ident {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.bu-ruang-room-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--bu-primary);
+    color: var(--bu-primary-ink);
+    font-size: 0.8rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.bu-ruang-room-kelas {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--bu-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bu-ruang-room-cap {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--bu-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bu-ruang-room-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-size: 0.78rem;
+    color: var(--bu-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Kartu Panitia Ujian (Data Guru) — Mobile-First Grid */
+.bu-panitia-panel {
+    margin-top: 16px;
+}
+
+.bu-panitia-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    max-height: 420px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+@media (min-width: 768px) {
+    .bu-panitia-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.bu-panitia-item {
+    background: var(--bu-canvas);
+    border: 1px solid var(--bu-border);
+    border-radius: var(--bu-radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.bu-panitia-item.is-selected {
+    border-color: var(--bu-primary);
+    background: var(--bu-primary-soft);
+}
+
+.bu-panitia-item-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.bu-panitia-item-chk {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+.bu-panitia-thumb {
+    width: 36px;
+    height: 44px;
+    border-radius: 4px;
+    border: 1px solid var(--bu-border-strong);
+    background: var(--bu-surface);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--bu-muted);
+}
+
+.bu-panitia-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.bu-panitia-ident {
+    flex: 1;
+    min-width: 0;
+}
+
+.bu-panitia-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--bu-ink);
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.bu-panitia-role-sub {
+    font-size: 0.74rem;
+    color: var(--bu-muted);
+}
+
+.bu-panitia-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bu-panitia-controls .form-control {
+    min-height: 40px !important;
+    font-size: 0.82rem !important;
+    padding: 6px 10px;
+    flex: 1;
+    min-width: 0;
+}
+
+.bu-panitia-photo-btn {
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: var(--bu-radius-sm);
+    border: 1px solid var(--bu-border-strong);
+    background: var(--bu-surface);
+    color: var(--bu-ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.bu-panitia-photo-btn:hover {
+    border-color: var(--bu-primary);
+    color: var(--bu-primary);
+}
+
+.bu-panitia-photo-del {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: var(--bu-radius-sm);
+    border: 1px solid var(--bu-border-strong);
+    background: var(--bu-surface);
+    color: var(--bu-danger);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
     flex-shrink: 0;
 }
 

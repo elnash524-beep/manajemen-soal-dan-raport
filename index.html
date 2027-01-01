@@ -55,6 +55,8 @@
     <script src="/manajemen-soal-dan-raport/js/sertifikat-pdf.js" defer></script>
     <!-- Engine Jadwal Ujian & Daftar Hadir (+ Kolom Nilai) PDF A4 1:1 -->
     <script src="/manajemen-soal-dan-raport/js/jadwal-hadir-pdf.js" defer></script>
+    <!-- Engine Denah Ruang, Kartu Nomor Meja & Kartu Peserta Ujian PDF A4 1:1 -->
+    <script src="/manajemen-soal-dan-raport/js/ujian-ruang-pdf.js" defer></script>
     <!-- Engine LJK Scanner & Cetak LJK Offline -->
     <script src="/manajemen-soal-dan-raport/js/lib/jspdf.umd.min.js" defer></script>
     <script src="/manajemen-soal-dan-raport/js/lib/qrcode.min.js" defer></script>
@@ -1501,6 +1503,7 @@
     <link rel="stylesheet" href="/manajemen-soal-dan-raport/styles/raport-pdf.css">
     <link rel="stylesheet" href="/manajemen-soal-dan-raport/styles/sertifikat-pdf.css">
     <link rel="stylesheet" href="/manajemen-soal-dan-raport/styles/jadwal-hadir-pdf.css">
+    <link rel="stylesheet" href="/manajemen-soal-dan-raport/styles/ujian-ruang-pdf.css">
 </head>
 
 <body>
@@ -4184,11 +4187,15 @@
                                 </div>
                             </div>
 
-                            <!-- Load Data Button -->
-                            <div class="d-grid d-sm-flex gap-2 mb-4">
+                            <!-- Load Data Button + Cetak Cepat Label Sampul -->
+                            <div class="d-grid d-sm-flex flex-wrap gap-2 mb-4">
                                 <button type="button" class="btn btn-primary" onclick="loadRaportPreview()">
                                     <i class="bi bi-search" aria-hidden="true"></i>
                                     <span>Muat Data Siswa</span>
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" onclick="cetakLabelSampulRaport('preview')">
+                                    <i class="bi bi-tags" aria-hidden="true"></i>
+                                    <span>Cetak Label Sampul</span>
                                 </button>
                             </div>
 
@@ -4210,6 +4217,7 @@
                                             <option value="nilai">Daftar Nilai &amp; Ekskul (2 halaman/siswa)</option>
                                             <option value="sampul">Sampul Raport (1 halaman/siswa)</option>
                                             <option value="identitas">Identitas Peserta Didik (1 halaman/siswa)</option>
+                                            <option value="label">Label Nama Sampul Raport (19 label/halaman A4)</option>
                                             <option value="lengkap">Raport Lengkap: Sampul + Identitas + Nilai (4 halaman/siswa)</option>
                                         </select>
                                     </div>
@@ -4238,6 +4246,7 @@
                                             <button type="button" class="btn btn-outline-secondary btn-sm" onclick="cetakRaport('sampul', 'preview')" id="btnCetakSampul">Sampul</button>
                                             <button type="button" class="btn btn-outline-secondary btn-sm" onclick="cetakRaport('identitas', 'preview')" id="btnCetakIdentitas">Identitas</button>
                                             <button type="button" class="btn btn-outline-secondary btn-sm" onclick="cetakRaport('nilai', 'preview')" id="btnCetakNilai">Daftar Nilai</button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="cetakLabelSampulRaport('preview')" id="btnCetakLabelSampul">Label Sampul</button>
                                             <button type="button" class="btn btn-bu-accent btn-sm" onclick="cetakRaport('lengkap', 'download')" id="btnCetakLengkap">Unduh Lengkap</button>
                                         </div>
                                     </div>
@@ -5810,7 +5819,16 @@
                                 aria-controls="tabDaftarHadir" aria-selected="false"
                                 onclick="switchJadwalSubTab('hadir')">
                                 <i class="bi bi-person-lines-fill" aria-hidden="true"></i>
-                                <span>Daftar Hadir &amp; Nilai</span>
+                                <span>Daftar Hadir</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tabAdministrasiRuang-tab" data-bs-toggle="tab"
+                                data-bs-target="#tabAdministrasiRuang" type="button" role="tab"
+                                aria-controls="tabAdministrasiRuang" aria-selected="false"
+                                onclick="switchJadwalSubTab('ruang')">
+                                <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
+                                <span>Denah &amp; Kartu</span>
                             </button>
                         </li>
                     </ul>
@@ -6109,6 +6127,281 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- TAB 3: DENAH RUANG, KARTU NOMOR MEJA & KARTU PESERTA UJIAN -->
+                        <div class="tab-pane fade" id="tabAdministrasiRuang" role="tabpanel" aria-labelledby="tabAdministrasiRuang-tab">
+                            <div class="bu-ruang-workspace">
+                                <!-- KOLOM 1: PENGATURAN RUANG, MEJA & KARTU -->
+                                <div class="bu-ruang-panel">
+                                    <div class="bu-ruang-panel-head">
+                                        <div>
+                                            <h5 class="bu-ruang-panel-title">Pengaturan Ruang &amp; Nomor Peserta</h5>
+                                            <p class="bu-ruang-panel-sub">Atur sekali untuk mencetak Denah Ruang, Kartu Meja, dan Kartu Peserta yang tersinkron.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex flex-column gap-3">
+                                        <div class="row g-2">
+                                            <div class="col-12 col-sm-7">
+                                                <label for="ruangJudulUjian" class="form-label">Judul Ujian</label>
+                                                <input type="text" id="ruangJudulUjian" class="form-control" placeholder="Contoh: SAS GENAP atau PAS GANJIL" oninput="this.dataset.userEdited='1'; refreshUjianRuangSummary(); hydratePanitiaDefaults()">
+                                            </div>
+                                            <div class="col-12 col-sm-5">
+                                                <label for="ruangTahunPelajaran" class="form-label">Tahun Pelajaran</label>
+                                                <input type="text" id="ruangTahunPelajaran" class="form-control" placeholder="2026/2027" oninput="this.dataset.userEdited='1'; refreshUjianRuangSummary(); hydratePanitiaDefaults()">
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                                <span class="form-label mb-0">Pilih Kelas Peserta</span>
+                                                <div class="bu-ruang-inline-actions">
+                                                    <button type="button" class="bu-ruang-inline-btn" onclick="toggleAllUjianRuangClasses(true)">Semua</button>
+                                                    <button type="button" class="bu-ruang-inline-btn is-muted" onclick="toggleAllUjianRuangClasses(false)">Kosongkan</button>
+                                                </div>
+                                            </div>
+                                            <div id="ruangClassCheckboxes" class="bu-ruang-class-chips">
+                                                <span class="text-muted small">Memuat daftar kelas...</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="row g-2">
+                                            <div class="col-12">
+                                                <label for="ruangDistributionMode" class="form-label">Mode Pembagian Ruang</label>
+                                                <select id="ruangDistributionMode" class="form-select" onchange="refreshUjianRuangSummary()">
+                                                    <option value="per_kelas" selected>1 Kelas per Ruang (R-1, R-2, dst.)</option>
+                                                    <option value="auto_kapasitas">Gabung Otomatis per Kapasitas Ruang</option>
+                                                    <option value="silang_kelas">Silang 2 Kelas per Meja</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-6 col-sm-4">
+                                                <label for="ruangCols" class="form-label">Kolom Meja</label>
+                                                <select id="ruangCols" class="form-select" onchange="refreshUjianRuangSummary()">
+                                                    <option value="2">2 Kolom</option>
+                                                    <option value="3">3 Kolom</option>
+                                                    <option value="4" selected>4 Kolom</option>
+                                                    <option value="5">5 Kolom</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-6 col-sm-4">
+                                                <label for="ruangRows" class="form-label">Baris Meja</label>
+                                                <select id="ruangRows" class="form-select" onchange="refreshUjianRuangSummary()">
+                                                    <option value="3">3 Baris</option>
+                                                    <option value="4">4 Baris</option>
+                                                    <option value="5" selected>5 Baris</option>
+                                                    <option value="6">6 Baris</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-sm-4">
+                                                <label for="ruangSeatsPerDesk" class="form-label">Kursi per Meja</label>
+                                                <select id="ruangSeatsPerDesk" class="form-select" onchange="refreshUjianRuangSummary()">
+                                                    <option value="2" selected>2 Peserta / Meja</option>
+                                                    <option value="1">1 Peserta / Meja</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="row g-2">
+                                            <div class="col-12 col-sm-6">
+                                                <label for="ruangDeskOrder" class="form-label">Urutan Nomor Meja</label>
+                                                <select id="ruangDeskOrder" class="form-select" onchange="refreshUjianRuangSummary()">
+                                                    <option value="col" selected>Per Kolom (Atas ke Bawah)</option>
+                                                    <option value="row">Per Baris (Kiri ke Kanan)</option>
+                                                    <option value="zigzag">Zig-Zag (Ular)</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <label for="ruangDoorPos" class="form-label">Posisi Pintu Denah</label>
+                                                <select id="ruangDoorPos" class="form-select">
+                                                    <option value="right" selected>Kanan Depan</option>
+                                                    <option value="left">Kiri Depan</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="bu-ruang-divider-title">Format Nomor Peserta &amp; Kartu</div>
+                                        <div class="row g-2">
+                                            <div class="col-6 col-sm-4">
+                                                <label for="ruangPrefix" class="form-label">Kode Ruang</label>
+                                                <input type="text" id="ruangPrefix" class="form-control" value="R-" maxlength="6" oninput="refreshUjianRuangSummary()">
+                                            </div>
+                                            <div class="col-6 col-sm-4">
+                                                <label for="ruangNoPesPrefix" class="form-label">Awalan No.Pes</label>
+                                                <input type="text" id="ruangNoPesPrefix" class="form-control" value="01" maxlength="8" oninput="refreshUjianRuangSummary()">
+                                            </div>
+                                            <div class="col-12 col-sm-4">
+                                                <label for="ruangNoPesMode" class="form-label">Sumber No.Pes</label>
+                                                <select id="ruangNoPesMode" class="form-select" onchange="refreshUjianRuangSummary()">
+                                                    <option value="auto" selected>Otomatis (01-1-001)</option>
+                                                    <option value="nis">Gunakan NIS</option>
+                                                    <option value="nisn">Gunakan NISN</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <label for="ruangTanggalCetak" class="form-label">Tanggal Cetak Kartu</label>
+                                                <input type="date" id="ruangTanggalCetak" class="form-control">
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <label for="ruangKartuTheme" class="form-label">Tema Kartu Peserta</label>
+                                                <select id="ruangKartuTheme" class="form-select">
+                                                    <option value="hijau" selected>Hijau Madrasah</option>
+                                                    <option value="biru">Biru Formal</option>
+                                                    <option value="teal">Teal Modern</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="bu-ruang-check-list">
+                                            <label class="bu-ruang-check-row" for="ruangSplitRightOffset">
+                                                <input class="form-check-input" type="checkbox" id="ruangSplitRightOffset" checked onchange="refreshUjianRuangSummary()">
+                                                <span>Kursi kanan mulai seri 101 (kiri 01-1-001, kanan 01-1-101)</span>
+                                            </label>
+                                            <label class="bu-ruang-check-row" for="ruangShowDeskOnMeja">
+                                                <input class="form-check-input" type="checkbox" id="ruangShowDeskOnMeja">
+                                                <span>Tampilkan label "MEJA X" di bawah kode ruang pada Kartu Meja</span>
+                                            </label>
+                                            <label class="bu-ruang-check-row" for="ruangShowTtdKartu">
+                                                <input class="form-check-input" type="checkbox" id="ruangShowTtdKartu" checked>
+                                                <span>Sertakan tanda tangan &amp; stempel digital pada Kartu Peserta</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- KOLOM 2: RINGKASAN RUANG & TOMBOL CETAK 3 PDF -->
+                                <div class="bu-ruang-panel">
+                                    <div class="bu-ruang-panel-head">
+                                        <div>
+                                            <h5 class="bu-ruang-panel-title">Cetak Dokumen Ruang &amp; Kartu</h5>
+                                            <p class="bu-ruang-panel-sub">Pratinjau, unduh PDF A4 1:1, atau cetak vektor langsung.</p>
+                                        </div>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" style="min-height: 44px; padding: 0 12px;" onclick="loadUjianRuangStudents(true)">
+                                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Muat Ulang
+                                        </button>
+                                    </div>
+
+                                    <!-- 3-Col Stat Bar -->
+                                    <div class="bu-ruang-stats">
+                                        <div class="bu-ruang-stat-item">
+                                            <span class="bu-ruang-stat-lbl">Peserta</span>
+                                            <span class="bu-ruang-stat-val" id="ruangStatPeserta">0</span>
+                                        </div>
+                                        <div class="bu-ruang-stat-item">
+                                            <span class="bu-ruang-stat-lbl">Ruang</span>
+                                            <span class="bu-ruang-stat-val is-primary" id="ruangStatRooms">0</span>
+                                        </div>
+                                        <div class="bu-ruang-stat-item">
+                                            <span class="bu-ruang-stat-lbl">Kapasitas</span>
+                                            <span class="bu-ruang-stat-val is-accent" id="ruangStatCapacity">40</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Filter Ruang Cetak -->
+                                    <div class="mb-3">
+                                        <label for="ruangFilterPrintSelect" class="form-label">Ruang yang Dicetak</label>
+                                        <select id="ruangFilterPrintSelect" class="form-select">
+                                            <option value="">Semua Ruang</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- 3 Action Print Buttons -->
+                                    <div class="bu-ruang-cta-stack">
+                                        <button type="button" class="bu-ruang-print-btn is-primary" onclick="previewDenahRuangPdf()">
+                                            <span class="bu-ruang-print-icon"><i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i></span>
+                                            <span class="bu-ruang-print-copy">
+                                                <span class="bu-ruang-print-title">Denah Tempat Duduk</span>
+                                                <span class="bu-ruang-print-meta">A4 Landscape, 1 ruang/halaman</span>
+                                            </span>
+                                            <i class="bi bi-chevron-right bu-ruang-print-chevron" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="bu-ruang-print-btn" onclick="previewKartuMejaPdf()">
+                                            <span class="bu-ruang-print-icon"><i class="bi bi-card-heading" aria-hidden="true"></i></span>
+                                            <span class="bu-ruang-print-copy">
+                                                <span class="bu-ruang-print-title">Kartu Nomor Meja</span>
+                                                <span class="bu-ruang-print-meta">A4 Portrait, 14 kartu/halaman</span>
+                                            </span>
+                                            <i class="bi bi-chevron-right bu-ruang-print-chevron" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="bu-ruang-print-btn" onclick="previewKartuPesertaPdf()">
+                                            <span class="bu-ruang-print-icon"><i class="bi bi-person-badge-fill" aria-hidden="true"></i></span>
+                                            <span class="bu-ruang-print-copy">
+                                                <span class="bu-ruang-print-title">Kartu Peserta Ujian</span>
+                                                <span class="bu-ruang-print-meta">A4 Portrait, 10 kartu + Barcode</span>
+                                            </span>
+                                            <i class="bi bi-chevron-right bu-ruang-print-chevron" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Live Room Allocation Preview -->
+                                    <div class="bu-ruang-divider-title mb-2">Ringkasan Pembagian Ruang</div>
+                                    <div id="ruangSummaryContainer">
+                                        <div class="text-center text-muted small py-4">Memuat data siswa aktif...</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PANEL KARTU PANITIA UJIAN (DATA GURU, DEPAN + BELAKANG + QR CODE) -->
+                            <div class="bu-ruang-panel bu-panitia-panel">
+                                <div class="bu-ruang-panel-head">
+                                    <div>
+                                        <h5 class="bu-ruang-panel-title">Kartu Panitia Ujian (Data Guru)</h5>
+                                        <p class="bu-ruang-panel-sub">Data diambil otomatis dari daftar guru instansi. Mencetak sisi Depan &amp; Belakang ukuran lanyard B2 lengkap dengan Logo Sekolah dan QR Code verifikasi.</p>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" style="min-height: 44px; padding: 0 12px;" onclick="loadPanitiaTeachers(true)">
+                                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Muat Ulang Guru
+                                    </button>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-12 col-md-4">
+                                        <label for="panitiaPelaksanaanInput" class="form-label">Pelaksanaan</label>
+                                        <input type="text" id="panitiaPelaksanaanInput" class="form-control" placeholder="Contoh: 1 - 6 Juni 2026" oninput="this.dataset.userEdited='1'">
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label for="panitiaTempatInput" class="form-label">Tempat Pelaksanaan</label>
+                                        <input type="text" id="panitiaTempatInput" class="form-control" placeholder="Otomatis nama sekolah/madrasah" oninput="this.dataset.userEdited='1'">
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label for="panitiaMottoInput" class="form-label">Motto Belakang Kartu</label>
+                                        <input type="text" id="panitiaMottoInput" class="form-control" placeholder="Bersama Sukseskan Ujian dengan Jujur dan Profesional" oninput="this.dataset.userEdited='1'">
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="form-label mb-0">Daftar Guru Panitia</span>
+                                        <span id="panitiaSelectedBadge" class="badge bg-success-subtle text-success-emphasis tabular-nums">0 terpilih</span>
+                                    </div>
+                                    <div class="bu-ruang-inline-actions">
+                                        <button type="button" class="bu-ruang-inline-btn" onclick="toggleAllPanitiaTeachers(true)">Semua</button>
+                                        <button type="button" class="bu-ruang-inline-btn is-muted" onclick="toggleAllPanitiaTeachers(false)">Kosongkan</button>
+                                    </div>
+                                </div>
+
+                                <datalist id="panitiaJabatanPresets">
+                                    <option value="PANITIA"></option>
+                                    <option value="KETUA PANITIA"></option>
+                                    <option value="SEKRETARIS"></option>
+                                    <option value="BENDAHARA"></option>
+                                    <option value="PENGAWAS RUANG"></option>
+                                    <option value="PROKTOR"></option>
+                                    <option value="KOORDINATOR"></option>
+                                </datalist>
+
+                                <div id="panitiaTeacherListContainer" class="mb-3">
+                                    <div class="bu-ruang-room-row text-center text-muted small py-3">Memuat daftar guru...</div>
+                                </div>
+
+                                <button type="button" class="bu-ruang-print-btn is-primary" onclick="previewKartuPanitiaPdf()">
+                                    <span class="bu-ruang-print-icon"><i class="bi bi-person-vcard-fill" aria-hidden="true"></i></span>
+                                    <span class="bu-ruang-print-copy">
+                                        <span class="bu-ruang-print-title">Cetak Kartu Panitia Ujian</span>
+                                        <span class="bu-ruang-print-meta">A4 Portrait, Depan &amp; Belakang (B2 Lanyard) + QR Code</span>
+                                    </span>
+                                    <i class="bi bi-chevron-right bu-ruang-print-chevron" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -6400,6 +6693,11 @@
         document.addEventListener('DOMContentLoaded', () => {
             try {
                 const qs = new URLSearchParams(window.location.search || '');
+                const verifyPanitiaParam = qs.get('vp') || qs.get('verify_panitia');
+                if (verifyPanitiaParam && verifyPanitiaParam.trim()) {
+                    openPublicPanitiaVerification(verifyPanitiaParam.trim());
+                    return;
+                }
                 const verifyRaportParam = qs.get('verify_raport');
                 if (verifyRaportParam && verifyRaportParam.trim()) {
                     openPublicRaportVerification(verifyRaportParam.trim());
@@ -6903,16 +7201,21 @@
                 hadirTabBtn.classList.toggle('d-none', !isAdmin);
                 hadirTabBtn.closest('li')?.classList.toggle('d-none', !isAdmin);
             }
+            const ruangTabBtn = document.getElementById('tabAdministrasiRuang-tab');
+            if (ruangTabBtn) {
+                ruangTabBtn.classList.toggle('d-none', !isAdmin);
+                ruangTabBtn.closest('li')?.classList.toggle('d-none', !isAdmin);
+            }
             document.getElementById('jadwalSubTabs')?.classList.toggle('d-none', !isAdmin);
             document.getElementById('jadwalPrintConfigDetails')?.classList.toggle('d-none', !isAdmin);
             const jadwalTitleEl = document.getElementById('jadwalSectionTitle');
             if (jadwalTitleEl) {
-                jadwalTitleEl.textContent = isAdmin ? 'Jadwal Ujian & Daftar Hadir' : 'Jadwal Ujian';
+                jadwalTitleEl.textContent = isAdmin ? 'Jadwal, Daftar Hadir & Ruang Ujian' : 'Jadwal Ujian';
             }
             const jadwalSubEl = document.getElementById('jadwalSectionSubtitle');
             if (jadwalSubEl) {
                 jadwalSubEl.textContent = isAdmin
-                    ? 'Susun jadwal ujian resmi A4 1:1 dan cetak daftar hadir peserta (+ kolom nilai) yang tersinkron otomatis.'
+                    ? 'Susun jadwal ujian A4 1:1, daftar hadir peserta, denah ruang duduk, kartu nomor meja, dan kartu peserta ujian.'
                     : 'Lihat dan cetak PDF jadwal ujian resmi periode aktif dari Admin.';
             }
             const sideJadwalSpan = document.querySelector('#sidebarMenuJadwal span');
@@ -10988,6 +11291,9 @@
                 .withSuccessHandler(users => {
                     endLoading();
                     cacheUsers = Array.isArray(users) ? users : [];
+                    if (typeof UJIAN_RUANG_STATE !== 'undefined') {
+                        UJIAN_RUANG_STATE.teachersLoaded = false;
+                    }
                     renderUsersTable(cacheUsers);
                 })
                 .withFailureHandler(err => {
@@ -13253,6 +13559,9 @@
                             rows = rows.filter(s => myClasses.includes(String(s.kelas || '').trim().toLowerCase()));
                         }
                         cacheSiswa = rows;
+                        if (typeof UJIAN_RUANG_STATE !== 'undefined') {
+                            UJIAN_RUANG_STATE.loaded = false;
+                        }
                         syncSiswaFormKelasForWali_();
                         renderStudentsTable(cacheSiswa);
                         if (typeof renderCustomSiswaFields === 'function') renderCustomSiswaFields();
@@ -14317,9 +14626,9 @@
             setVal('raportSetWmUrl', s.raportWatermarkUrl || '');
             setVal('raportSetLogoKiri', s.raportLogoKiriUrl || '');
             setVal('raportSetLogoKanan', s.raportLogoKananUrl || '');
-            setVal('raportSetYayasan', s.raportYayasan || 'YAYASAN PENDIDIKAN ISLAM');
-            setVal('raportSetNamaPondok', s.raportNamaPondok || 'PONDOK PESANTREN / MADRASAH');
-            setVal('raportSetNamaMadrasah', s.namaMadrasah || 'Portal Bank Soal MTs. Nurul Huda Al Husaeni');
+            setVal('raportSetYayasan', s.raportYayasan || 'YAYASAN BUSTANUL ULUM ROKAN HILIR');
+            setVal('raportSetNamaPondok', s.raportNamaPondok || 'PONDOK PESANTREN BUSTANUL ULUM PANCA MUKTI');
+            setVal('raportSetNamaMadrasah', s.namaMadrasah || 'Pondok Pesantren Bustanul Ulum');
             setVal('raportSetSubLokasi', s.raportSubLokasi || 'Panca Mukti');
             setVal('raportSetAlamat', s.alamatMadrasah || 'Kecamatan Bagan Sinembah Raya, Kabupaten Rokan Hilir - Riau');
             setVal('raportSetKabupaten', s.raportKabupaten || 'KABUPATEN ROKAN HILIR');
@@ -14369,7 +14678,7 @@
             const wmStatus = document.getElementById('raportStatusWm');
             if (wmStatus) {
                 wmStatus.textContent = wmActive
-                    ? formatAssetInfoLabel_(wmUrl, 'Default: Watermark resmi instansi')
+                    ? formatAssetInfoLabel_(wmUrl, 'Default: Watermark resmi Bustanul Ulum')
                     : 'Watermark dinonaktifkan';
             }
 
@@ -14383,7 +14692,7 @@
             const kananImg = document.getElementById('raportPreviewLogoKananImg');
             if (kananImg) kananImg.src = kananUrl || defaults.logoKanan;
             const kananStatus = document.getElementById('raportStatusLogoKanan');
-            if (kananStatus) kananStatus.textContent = formatAssetInfoLabel_(kananUrl, 'Default: Logo Instansi');
+            if (kananStatus) kananStatus.textContent = formatAssetInfoLabel_(kananUrl, 'Default: Bustanul Ulum');
         }
 
         function handleRaportAssetUpload(inputEl, target) {
@@ -15080,7 +15389,96 @@
          * @param {string} jenis - 'sampul', 'identitas', 'nilai', atau 'lengkap'
          * @param {string} mode - 'preview', 'download', atau 'print'
          */
+        function cetakLabelSampulRaport(mode) {
+            const kelas = document.getElementById('raportKelas')?.value || '';
+            const siswaIds = getSelectedSiswaIds();
+            if (!kelas) {
+                Swal.fire('Pilih Kelas', 'Pilih kelas terlebih dahulu untuk mencetak Label Nama Sampul Raport.', 'warning');
+                return;
+            }
+            if (typeof window.BU_RAPORT_PDF === 'undefined' || typeof window.BU_RAPORT_PDF.buildLabelSampulPagesHtml !== 'function') {
+                Swal.fire('Perhatian', 'Engine PDF E-Raport belum selesai dimuat. Muat ulang halaman lalu coba lagi.', 'warning');
+                return;
+            }
+
+            const targetInst = getSelectedInstansiCode() || 'PONPES';
+            const selectedSet = new Set(siswaIds.map(id => String(id)));
+
+            const runWithStudents = (allList) => {
+                const normKelas = String(kelas).trim().toLowerCase();
+                let picked = (Array.isArray(allList) ? allList : []).filter(s => {
+                    if (!s) return false;
+                    const sKelas = String(s.kelas || '').trim().toLowerCase();
+                    if (sKelas !== normKelas) return false;
+                    if (s.status && String(s.status).trim().toLowerCase() !== 'aktif') return false;
+                    if (selectedSet.size > 0) return selectedSet.has(String(s.id));
+                    return true;
+                });
+
+                if (!picked.length) {
+                    Swal.fire('Data Kosong', 'Belum ada siswa terpilih yang cocok pada kelas ' + kelas + '.', 'info');
+                    return;
+                }
+
+                const pages = window.BU_RAPORT_PDF.buildLabelSampulPagesHtml(picked);
+                const kelasSlug = String(kelas).replace(/[^a-zA-Z0-9]+/g, '_');
+                const docSpec = {
+                    title: 'Label Nama Sampul Raport ' + kelas,
+                    fileName: 'Label_Sampul_Raport_' + kelasSlug + '.pdf',
+                    orientation: 'portrait',
+                    pagesHtml: pages
+                };
+
+                if (mode === 'download') {
+                    startLoadingWithProgress('Menyusun PDF Label Sampul (' + picked.length + ' siswa)...');
+                    window.BU_RAPORT_PDF.exportCustomPagesToPdf(docSpec, function (pct, msg) {
+                        updateProgress(pct, msg);
+                    }).then(function (info) {
+                        endLoading();
+                        Swal.fire('PDF Siap', 'File <strong>' + escapeHtml(info.fileName) + '</strong> (' + info.pageCount + ' halaman A4) berhasil diunduh.', 'success');
+                    }).catch(function (err) {
+                        endLoading();
+                        Swal.fire('Gagal Membuat PDF', (err && err.message) || String(err), 'error');
+                    });
+                } else if (mode === 'print') {
+                    window.BU_RAPORT_PDF.printCustomPagesVector(docSpec);
+                } else {
+                    window.BU_RAPORT_PDF.openLabelSampulPreview(picked, kelas);
+                }
+            };
+
+            if (typeof google === 'undefined') {
+                const demo = (Array.isArray(cacheSiswa) && cacheSiswa.length) ? cacheSiswa : [
+                    { id: 'SISWA-1', nama_siswa: 'ADEEVA FARANISA AZNII', kelas: kelas, status: 'Aktif', nisn: '3141469030' },
+                    { id: 'SISWA-2', nama_siswa: 'ADELIA INDAH PERTIWI', kelas: kelas, status: 'Aktif', nisn: '0148765446' }
+                ];
+                runWithStudents(demo);
+                return;
+            }
+
+            startLoading('Mengambil data nama & NISN siswa...');
+            google.script.run
+                .withSuccessHandler(function (list) {
+                    endLoading();
+                    runWithStudents(list);
+                })
+                .withFailureHandler(function (err) {
+                    endLoading();
+                    Swal.fire('Koneksi Gagal', (err && err.message) || 'Gagal mengambil data siswa dari server.', 'error');
+                })
+                .getAllStudents(targetInst);
+        }
+
+        /**
+         * Alur baru E-Raport PDF A4 1:1 langsung dari sistem (1 request batch ke server, tanpa Google Docs).
+         * @param {string} jenis - 'sampul', 'identitas', 'nilai', 'label', atau 'lengkap'
+         * @param {string} mode - 'preview', 'download', atau 'print'
+         */
         function cetakRaport(jenis, mode) {
+            if (jenis === 'label') {
+                cetakLabelSampulRaport(mode || 'preview');
+                return;
+            }
             const kelas = document.getElementById('raportKelas').value;
             const semester = document.getElementById('raportSemester').value;
             const tahunPelajaran = document.getElementById('raportTahunPelajaran').value.trim();
@@ -16956,6 +17354,101 @@
             `;
         }
 
+        function openPublicPanitiaVerification(rawToken) {
+            document.getElementById('portalPage')?.classList.add('d-none');
+            document.getElementById('loginPage')?.classList.add('d-none');
+            document.getElementById('appPage')?.classList.add('d-none');
+            const aiBtn = document.querySelector('.ai-chat-trigger');
+            if (aiBtn) aiBtn.style.display = 'none';
+            const topTitle = document.getElementById('verifyTopTitle');
+            if (topTitle) topTitle.textContent = 'Verifikasi Kartu Panitia Ujian';
+            document.getElementById('verifyCertificatePage')?.classList.remove('d-none');
+
+            const box = document.getElementById('verifyCertContent');
+            if (!box) return;
+
+            const renderResult = () => {
+                let parsed = null;
+                if (window.BU_UJIAN_RUANG_PDF && typeof window.BU_UJIAN_RUANG_PDF.parsePanitiaVerifyToken === 'function') {
+                    parsed = window.BU_UJIAN_RUANG_PDF.parsePanitiaVerifyToken(rawToken);
+                } else {
+                    // Fallback jika defer script belum selesai 100%
+                    setTimeout(renderResult, 120);
+                    return;
+                }
+
+                if (!parsed || !parsed.valid || !parsed.panitia) {
+                    box.innerHTML = `
+                        <div class="bu-verify-banner is-missing">
+                            <div class="bu-verify-badge-icon"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i></div>
+                            <div>
+                                <div class="fw-bold fs-5">Kartu Panitia Tidak Valid</div>
+                                <div class="small">QR Code tidak dikenali atau telah diubah.</div>
+                            </div>
+                        </div>
+                        <div class="bu-verify-body">
+                            <p class="mb-2">${escapeHtml((parsed && parsed.reason) || 'Data verifikasi panitia tidak valid.')}</p>
+                            <p class="text-muted small mb-0">Pastikan QR Code dipindai dari Kartu Panitia Ujian resmi yang dicetak oleh admin lembaga.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const p = parsed.panitia;
+                const logoSrc = '/manajemen-soal-dan-raport/assets/raport/logo-bu.png';
+                const topLogo = document.getElementById('verifyTopLogo');
+                if (topLogo) topLogo.src = logoSrc;
+
+                box.innerHTML = `
+                    <div class="bu-verify-banner is-valid">
+                        <div class="bu-verify-badge-icon"><i class="bi bi-patch-check-fill" aria-hidden="true"></i></div>
+                        <div>
+                            <div class="fw-bold fs-5">KARTU PANITIA UJIAN RESMI</div>
+                            <div class="small">ID Panitia: <strong>${escapeHtml(p.kode)}</strong></div>
+                        </div>
+                    </div>
+                    <div class="bu-verify-body">
+                        <div class="bu-verify-org-head">
+                            <img src="${escapeHtml(logoSrc)}" alt="Logo ${escapeHtml(p.sekolah)}" onerror="this.src='/manajemen-soal-dan-raport/icons/logo-source.png'">
+                            <div>
+                                <div class="fw-bold">${escapeHtml(p.sekolah)}</div>
+                                <div class="text-muted small">Panitia Resmi Penyelenggara Ujian</div>
+                            </div>
+                        </div>
+
+                        <div class="bu-verify-grid">
+                            <div class="bu-verify-field">
+                                <div class="bu-verify-field-label">Nama Panitia / Guru</div>
+                                <div class="bu-verify-field-val">${escapeHtml(p.nama)}</div>
+                            </div>
+                            <div class="bu-verify-field">
+                                <div class="bu-verify-field-label">Jabatan Kepanitiaan</div>
+                                <div class="bu-verify-field-val text-success">${escapeHtml(p.jabatan)}</div>
+                            </div>
+                            <div class="bu-verify-field">
+                                <div class="bu-verify-field-label">Kegiatan Ujian</div>
+                                <div class="bu-verify-field-val">${escapeHtml(p.ujian)}</div>
+                            </div>
+                            <div class="bu-verify-field">
+                                <div class="bu-verify-field-label">Tahun Pelajaran</div>
+                                <div class="bu-verify-field-val">${escapeHtml(p.tp)}</div>
+                            </div>
+                            <div class="bu-verify-field">
+                                <div class="bu-verify-field-label">Waktu Pelaksanaan</div>
+                                <div class="bu-verify-field-val">${escapeHtml(p.pelaksanaan)}</div>
+                            </div>
+                            <div class="bu-verify-field">
+                                <div class="bu-verify-field-label">Status Verifikasi</div>
+                                <div class="bu-verify-field-val text-success"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Aktif &amp; Terverifikasi</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            renderResult();
+        }
+
         function openPublicRaportVerification(kode) {
             document.getElementById('portalPage')?.classList.add('d-none');
             document.getElementById('loginPage')?.classList.add('d-none');
@@ -17782,7 +18275,7 @@
             }
 
             const sch = currentSchoolSettings || {};
-            const schoolName = sch.namaSekolah || (currentInstansi && currentInstansi.nama) || 'Portal Bank Soal MTs. Nurul Huda Al Husaeni';
+            const schoolName = sch.namaSekolah || (currentInstansi && currentInstansi.nama) || 'Pondok Pesantren Bustanul Ulum';
             const kota = sch.kota || sch.tempatCetak || 'Bagan Sinembah Raya';
             const pimpinanLabel = (getSelectedInstansiCode() === 'PONPES') ? 'Pimpinan Pondok' : 'Kepala Madrasah';
             const pimpinanNama = sch.pimpinanNama || sch.kepalaSekolahNama || '-';
@@ -18425,7 +18918,7 @@
                     let mockAnswer = "";
                     const lowercaseMsg = msg.toLowerCase();
                     if (lowercaseMsg.includes("statistik") || lowercaseMsg.includes("ringkasan")) {
-                        mockAnswer = "**Rangkuman Statistik Portal Bank Soal MTs. Nurul Huda Al Husaeni:**\n\n" +
+                        mockAnswer = "**Rangkuman Statistik Ponpes Bustanul Ulum:**\n\n" +
                             "- **Total Siswa Aktif:** 4 Siswa (1 Ikhwan: 2, 2 Ikhwan: 1, 1 Akhwat: 1)\n" +
                             "- **Total Guru/User:** 4 Guru\n" +
                             "- **Total Soal:** 0 Soal\n" +
@@ -19643,11 +20136,24 @@
             if (sesiEl) sesiEl.value = '1';
             const pklEl = document.getElementById('hadirPukulInput');
             if (pklEl) pklEl.value = '08.00 - 09.30';
+            if (typeof UJIAN_RUANG_STATE !== 'undefined') {
+                UJIAN_RUANG_STATE.loaded = false;
+                UJIAN_RUANG_STATE.instansi = '';
+                UJIAN_RUANG_STATE.students = [];
+                UJIAN_RUANG_STATE.lastPlan = null;
+            }
+            ['ruangJudulUjian', 'ruangTahunPelajaran'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = '';
+                    if (el.dataset) delete el.dataset.userEdited;
+                }
+            });
         }
 
         let activeJadwalSubTab = 'jadwal';
         function switchJadwalSubTab(tab) {
-            if (tab === 'hadir' && !isAnyAdminUser(currentUser)) {
+            if ((tab === 'hadir' || tab === 'ruang') && !isAnyAdminUser(currentUser)) {
                 activeJadwalSubTab = 'jadwal';
                 const jdwTab = document.getElementById('tabJadwalUjian-tab');
                 if (jdwTab) bootstrap.Tab.getOrCreateInstance(jdwTab).show();
@@ -19656,6 +20162,8 @@
             activeJadwalSubTab = tab;
             if (tab === 'hadir') {
                 setupDaftarHadirFormOptions();
+            } else if (tab === 'ruang') {
+                initUjianRuangWorkspace();
             }
         }
 
@@ -19781,6 +20289,7 @@
             document.getElementById('jadwalPrintConfigDetails')?.classList.toggle('d-none', !isAdmin);
             document.getElementById('jadwalSubTabs')?.classList.toggle('d-none', !isAdmin);
             document.getElementById('tabDaftarHadir-tab')?.closest('li')?.classList.toggle('d-none', !isAdmin);
+            document.getElementById('tabAdministrasiRuang-tab')?.closest('li')?.classList.toggle('d-none', !isAdmin);
             document.getElementById('hadirSaveConfigWrap')?.classList.toggle('d-none', !isAdmin);
             document.getElementById('jadwalPrintConfigSaveWrap')?.classList.toggle('d-none', !isAdmin);
             if (!isAdmin) {
@@ -19849,6 +20358,10 @@
                     renderJadwalReadonlyTable();
                 }
                 setupDaftarHadirFormOptions();
+                if (typeof hydratePanitiaDefaults === 'function') hydratePanitiaDefaults();
+                if (activeJadwalSubTab === 'ruang' && isAdmin) {
+                    initUjianRuangWorkspace();
+                }
             };
 
             if (typeof google === 'undefined') {
@@ -20883,6 +21396,588 @@
                     kategoriUjian: JADWAL_STATE.filters.kategoriUjian,
                     includeNilai
                 }, currentUser);
+        }
+
+        // =========================================================================
+        // DENAH RUANG, KARTU NOMOR MEJA & KARTU PESERTA UJIAN CONTROLLER
+        // =========================================================================
+        const UJIAN_RUANG_STATE = {
+            instansi: '',
+            students: [],
+            loaded: false,
+            lastPlan: null,
+            teachersLoaded: false,
+            teachersInstansi: '',
+            teachers: []
+        };
+
+        function buildDefaultJudulUjianRuang() {
+            const f = JADWAL_STATE.filters || {};
+            const kat = String(f.kategoriUjian || 'PAS').trim().toUpperCase();
+            const semRaw = String(f.semester || '1').trim().toLowerCase();
+            const sem = (semRaw === '2' || semRaw === 'genap') ? 'GENAP' : 'GANJIL';
+            return `${kat} ${sem}`;
+        }
+
+        function initUjianRuangWorkspace() {
+            const judulEl = document.getElementById('ruangJudulUjian');
+            if (judulEl && (!judulEl.value.trim() || judulEl.dataset.userEdited !== '1')) {
+                judulEl.value = buildDefaultJudulUjianRuang();
+            }
+            const tpEl = document.getElementById('ruangTahunPelajaran');
+            if (tpEl && (!tpEl.value.trim() || tpEl.dataset.userEdited !== '1')) {
+                tpEl.value = (JADWAL_STATE.filters && JADWAL_STATE.filters.tahunPelajaran)
+                    || (JADWAL_STATE.sekolah && JADWAL_STATE.sekolah.tahunPelajaranAktif)
+                    || '2026/2027';
+            }
+            const tglEl = document.getElementById('ruangTanggalCetak');
+            if (tglEl && !tglEl.value) {
+                const today = (window.BU_JADWAL_HADIR_PDF && window.BU_JADWAL_HADIR_PDF.getLocalTodayIso)
+                    ? window.BU_JADWAL_HADIR_PDF.getLocalTodayIso()
+                    : new Date().toISOString().slice(0, 10);
+                tglEl.value = today;
+            }
+            const targetInst = (JADWAL_STATE.instansi || getSelectedInstansiCode() || '').toUpperCase();
+            if (!UJIAN_RUANG_STATE.loaded || UJIAN_RUANG_STATE.instansi !== targetInst) {
+                loadUjianRuangStudents(false);
+            } else {
+                renderUjianRuangClassCheckboxes();
+                refreshUjianRuangSummary();
+            }
+            hydratePanitiaDefaults();
+            if (!UJIAN_RUANG_STATE.teachersLoaded || UJIAN_RUANG_STATE.teachersInstansi !== targetInst) {
+                loadPanitiaTeachers(false);
+            } else {
+                renderPanitiaTeacherList();
+            }
+        }
+
+        function loadUjianRuangStudents(forceRefresh) {
+            const targetInst = (JADWAL_STATE.instansi || getSelectedInstansiCode() || '').toUpperCase();
+            const summaryBox = document.getElementById('ruangSummaryContainer');
+            if (summaryBox) {
+                summaryBox.innerHTML = '<div class="text-center text-muted small py-4"><div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>Memuat data siswa aktif...</div>';
+            }
+
+            const applyList = (rows) => {
+                UJIAN_RUANG_STATE.instansi = targetInst;
+                UJIAN_RUANG_STATE.students = Array.isArray(rows) ? rows : [];
+                UJIAN_RUANG_STATE.loaded = true;
+                renderUjianRuangClassCheckboxes(true);
+                refreshUjianRuangSummary();
+            };
+
+            if (typeof google === 'undefined') {
+                if (Array.isArray(cacheSiswa) && cacheSiswa.length) {
+                    applyList(cacheSiswa);
+                } else {
+                    const demo = [];
+                    ['X-A', 'X-B'].forEach((kls, ki) => {
+                        for (let i = 1; i <= 18; i++) {
+                            demo.push({
+                                id: `DEMO-${ki}-${i}`,
+                                nama_siswa: `SISWA CONTOH ${i} ${kls}`,
+                                kelas: kls,
+                                status: 'Aktif',
+                                nis: `${100000 + (ki + 1) * 100 + i}`,
+                                nisn: `00912${ki}${String(i).padStart(4, '0')}`,
+                                tempat_lahir: 'Rokan Hilir',
+                                tanggal_lahir: '2012-05-15',
+                                foto: ''
+                            });
+                        }
+                    });
+                    applyList(demo);
+                }
+                return;
+            }
+
+            // Selalu ambil lewat getAllStudents(targetInst) agar terisolasi per instansi
+            // dan otomatis tersinkron lewat SWR cache & invalidasi mutasi di gas-bridge.js
+            if (forceRefresh && window.BU_API && typeof window.BU_API.invalidateActions === 'function') {
+                window.BU_API.invalidateActions(['getAllStudents']);
+            }
+
+            google.script.run
+                .withSuccessHandler(list => applyList(list))
+                .withFailureHandler(err => {
+                    if (summaryBox) {
+                        summaryBox.innerHTML = `<div class="alert alert-danger small m-2 mb-0">Gagal memuat siswa: ${escapeHtml((err && err.message) || 'Error server')}</div>`;
+                    }
+                })
+                .getAllStudents(targetInst);
+        }
+
+        function renderUjianRuangClassCheckboxes(resetSelection) {
+            const wrap = document.getElementById('ruangClassCheckboxes');
+            if (!wrap) return;
+            const prevChecked = new Set();
+            if (!resetSelection) {
+                wrap.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => prevChecked.add(cb.value));
+            }
+
+            const classSet = [];
+            const seen = new Set();
+            const addClass = (c) => {
+                const s = String(c || '').trim();
+                if (s && !seen.has(s.toLowerCase())) {
+                    seen.add(s.toLowerCase());
+                    classSet.push(s);
+                }
+            };
+            (JADWAL_STATE.kelasList || MASTER_KELAS || []).forEach(addClass);
+            (UJIAN_RUANG_STATE.students || []).forEach(s => {
+                if (String(s.status || 'Aktif').toLowerCase() === 'aktif') addClass(s.kelas);
+            });
+
+            if (!classSet.length) {
+                wrap.innerHTML = '<span class="text-muted small">Belum ada kelas terdaftar.</span>';
+                return;
+            }
+
+            // Count active students per class
+            const countMap = {};
+            (UJIAN_RUANG_STATE.students || []).forEach(s => {
+                if (String(s.status || 'Aktif').toLowerCase() !== 'aktif') return;
+                const k = String(s.kelas || '').trim().toLowerCase();
+                countMap[k] = (countMap[k] || 0) + 1;
+            });
+
+            wrap.innerHTML = classSet.map((kls, idx) => {
+                const cnt = countMap[kls.toLowerCase()] || 0;
+                const shouldCheck = resetSelection || prevChecked.size === 0 ? cnt > 0 : prevChecked.has(kls);
+                const cid = `ruangKlsChk_${idx}`;
+                return `<label class="bu-ruang-chip" for="${cid}">
+                    <input class="form-check-input" type="checkbox" id="${cid}" value="${escapeHtml(kls)}" ${shouldCheck ? 'checked' : ''} onchange="refreshUjianRuangSummary()">
+                    <span>${escapeHtml(kls)}</span>
+                    <span class="bu-ruang-chip-count">(${cnt})</span>
+                </label>`;
+            }).join('');
+        }
+
+        function toggleAllUjianRuangClasses(checked) {
+            document.querySelectorAll('#ruangClassCheckboxes input[type="checkbox"]').forEach(cb => {
+                cb.checked = Boolean(checked);
+            });
+            refreshUjianRuangSummary();
+        }
+
+        function collectUjianRuangOptions() {
+            const selectedClasses = [];
+            document.querySelectorAll('#ruangClassCheckboxes input[type="checkbox"]:checked').forEach(cb => {
+                selectedClasses.push(cb.value);
+            });
+            return {
+                instansi: JADWAL_STATE.instansi || getSelectedInstansiCode() || '',
+                sekolah: JADWAL_STATE.sekolah || cacheSekolah || {},
+                instansiMeta: JADWAL_STATE.instansiMeta || {},
+                students: UJIAN_RUANG_STATE.students || [],
+                selectedClasses,
+                onlyActive: true,
+                judulUjian: (document.getElementById('ruangJudulUjian')?.value || '').trim() || buildDefaultJudulUjianRuang(),
+                tahunPelajaran: (document.getElementById('ruangTahunPelajaran')?.value || '').trim() || '2026/2027',
+                distributionMode: document.getElementById('ruangDistributionMode')?.value || 'per_kelas',
+                cols: parseInt(document.getElementById('ruangCols')?.value, 10) || 4,
+                rows: parseInt(document.getElementById('ruangRows')?.value, 10) || 5,
+                seatsPerDesk: parseInt(document.getElementById('ruangSeatsPerDesk')?.value, 10) || 2,
+                deskOrder: document.getElementById('ruangDeskOrder')?.value || 'col',
+                doorPosition: document.getElementById('ruangDoorPos')?.value || 'right',
+                roomPrefix: (document.getElementById('ruangPrefix')?.value || 'R-').trim() || 'R-',
+                noPesPrefix: (document.getElementById('ruangNoPesPrefix')?.value || '01').trim() || '01',
+                noPesMode: document.getElementById('ruangNoPesMode')?.value || 'auto',
+                splitRightOffset: Boolean(document.getElementById('ruangSplitRightOffset')?.checked),
+                showDeskNoOnCard: Boolean(document.getElementById('ruangShowDeskOnMeja')?.checked),
+                showTtd: Boolean(document.getElementById('ruangShowTtdKartu')?.checked),
+                tanggalCetak: document.getElementById('ruangTanggalCetak')?.value || '',
+                kartuTheme: document.getElementById('ruangKartuTheme')?.value || 'hijau',
+                filterRoom: document.getElementById('ruangFilterPrintSelect')?.value || ''
+            };
+        }
+
+        function refreshUjianRuangSummary() {
+            if (!window.BU_UJIAN_RUANG_PDF || typeof window.BU_UJIAN_RUANG_PDF.buildRoomPlan !== 'function') return;
+            const opts = collectUjianRuangOptions();
+
+            // Sinkron status opsi seri 101 (hanya relevan untuk 2 peserta/meja + No.Pes otomatis)
+            const splitChk = document.getElementById('ruangSplitRightOffset');
+            if (splitChk) {
+                const splitAllowed = opts.seatsPerDesk === 2 && opts.noPesMode === 'auto';
+                splitChk.disabled = !splitAllowed;
+                if (splitChk.parentElement) splitChk.parentElement.classList.toggle('is-disabled', !splitAllowed);
+            }
+
+            const plan = window.BU_UJIAN_RUANG_PDF.buildRoomPlan(opts);
+            UJIAN_RUANG_STATE.lastPlan = plan;
+
+            const statPeserta = document.getElementById('ruangStatPeserta');
+            const statRooms = document.getElementById('ruangStatRooms');
+            const statCap = document.getElementById('ruangStatCapacity');
+            if (statPeserta) statPeserta.textContent = String(plan.totalParticipants);
+            if (statRooms) statRooms.textContent = String(plan.rooms.length);
+            if (statCap) statCap.textContent = String(plan.roomCapacity);
+
+            // Sync filter room dropdown preserving selection if still valid
+            const filterSel = document.getElementById('ruangFilterPrintSelect');
+            if (filterSel) {
+                const prev = filterSel.value;
+                filterSel.innerHTML = `<option value="">Semua Ruang (${plan.rooms.length} ruang, ${plan.totalParticipants} peserta)</option>` +
+                    plan.rooms.map(r => `<option value="${escapeHtml(r.roomCode)}">${escapeHtml(r.roomCode)}: ${r.participantCount} peserta (${escapeHtml(r.classes.join(', ') || '-')})</option>`).join('');
+                if (prev && plan.rooms.some(r => r.roomCode === prev)) {
+                    filterSel.value = prev;
+                }
+            }
+
+            const box = document.getElementById('ruangSummaryContainer');
+            if (!box) return;
+            if (!plan.rooms.length || plan.totalParticipants === 0) {
+                box.innerHTML = '<div class="bu-ruang-room-row text-center text-muted small py-3">Belum ada peserta terpilih. Centang minimal satu kelas yang memiliki siswa aktif di panel pengaturan.</div>';
+                return;
+            }
+
+            const roomEntries = plan.rooms.map(r => {
+                const sortedNos = r.participants
+                    .map(p => String(p.noPeserta || ''))
+                    .filter(Boolean)
+                    .sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+                const rangeText = sortedNos.length
+                    ? (sortedNos.length === 1 ? sortedNos[0] : `${sortedNos[0]} s/d ${sortedNos[sortedNos.length - 1]}`)
+                    : '-';
+                const fotoCount = r.participants.filter(p => Boolean(p.foto)).length;
+                return { room: r, rangeText, fotoCount };
+            });
+
+            const mobileCardsHtml = roomEntries.map(({ room: r, rangeText, fotoCount }) => `
+                <div class="bu-ruang-room-row">
+                    <div class="bu-ruang-room-top">
+                        <div class="bu-ruang-room-ident">
+                            <span class="bu-ruang-room-code">${escapeHtml(r.roomCode)}</span>
+                            <span class="bu-ruang-room-kelas">${escapeHtml(r.classes.join(', ') || '-')}</span>
+                        </div>
+                        <span class="bu-ruang-room-cap">${r.participantCount} / ${r.capacity}</span>
+                    </div>
+                    <div class="bu-ruang-room-bottom">
+                        <span>No.Pes: ${escapeHtml(rangeText)}</span>
+                        <span>Foto: ${fotoCount}/${r.participantCount}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            const desktopRowsHtml = roomEntries.map(({ room: r, rangeText, fotoCount }) => `<tr>
+                <td class="fw-bold text-nowrap">${escapeHtml(r.roomCode)}</td>
+                <td>${escapeHtml(r.classes.join(', ') || '-')}</td>
+                <td class="text-center tabular-nums fw-semibold">${r.participantCount} / ${r.capacity}</td>
+                <td class="small text-nowrap tabular-nums">${escapeHtml(rangeText)}</td>
+                <td class="text-center small text-muted tabular-nums">${fotoCount}/${r.participantCount}</td>
+            </tr>`).join('');
+
+            box.innerHTML = `
+                <div class="bu-ruang-summary-mobile">${mobileCardsHtml}</div>
+                <div class="bu-ruang-summary-desktop table-responsive border rounded" style="max-height: 310px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr class="small">
+                                <th>Ruang</th>
+                                <th>Kelas</th>
+                                <th class="text-center">Peserta</th>
+                                <th>Rentang No. Peserta</th>
+                                <th class="text-center" title="Jumlah siswa yang sudah memiliki pas foto 3x4">Foto</th>
+                            </tr>
+                        </thead>
+                        <tbody>${desktopRowsHtml}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        function ensureUjianRuangReadyForPrint() {
+            if (!window.BU_UJIAN_RUANG_PDF) {
+                Swal.fire('Modul Belum Siap', 'Engine PDF Ruang & Kartu Ujian belum selesai dimuat.', 'warning');
+                return null;
+            }
+            const opts = collectUjianRuangOptions();
+            const plan = window.BU_UJIAN_RUANG_PDF.buildRoomPlan(opts);
+            if (!plan.totalParticipants) {
+                Swal.fire('Peserta Kosong', 'Pilih minimal satu kelas yang memiliki siswa aktif terlebih dahulu.', 'info');
+                return null;
+            }
+            opts.plan = plan;
+            return opts;
+        }
+
+        function previewDenahRuangPdf() {
+            const opts = ensureUjianRuangReadyForPrint();
+            if (!opts) return;
+            window.BU_UJIAN_RUANG_PDF.openDenahPreview(opts);
+        }
+
+        function previewKartuMejaPdf() {
+            const opts = ensureUjianRuangReadyForPrint();
+            if (!opts) return;
+            window.BU_UJIAN_RUANG_PDF.openKartuMejaPreview(opts);
+        }
+
+        function previewKartuPesertaPdf() {
+            const opts = ensureUjianRuangReadyForPrint();
+            if (!opts) return;
+            window.BU_UJIAN_RUANG_PDF.openKartuPesertaPreview(opts);
+        }
+
+        // =========================================================================
+        // KARTU PANITIA UJIAN (DATA GURU + FOTO + QR CODE)
+        // =========================================================================
+        function getPanitiaStorageKey(instansi, teacherKey) {
+            return `bu_panitia_meta_v1:${String(instansi || 'DEF').toUpperCase()}:${String(teacherKey || '').toLowerCase()}`;
+        }
+
+        function readPanitiaLocalMeta(instansi, teacherKey) {
+            try {
+                const raw = localStorage.getItem(getPanitiaStorageKey(instansi, teacherKey));
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function savePanitiaLocalMeta(instansi, teacherKey, patch) {
+            try {
+                const prev = readPanitiaLocalMeta(instansi, teacherKey);
+                const next = Object.assign({}, prev, patch);
+                localStorage.setItem(getPanitiaStorageKey(instansi, teacherKey), JSON.stringify(next));
+            } catch (e) {}
+        }
+
+        function buildDefaultPelaksanaanFromJadwal() {
+            const rows = Array.isArray(JADWAL_STATE.rows) ? JADWAL_STATE.rows : [];
+            const dates = rows.map(r => String(r.tanggal || '').trim()).filter(Boolean).sort();
+            if (!dates.length) return '';
+            const fmt = (d) => (window.BU_JADWAL_HADIR_PDF && window.BU_JADWAL_HADIR_PDF.formatTanggalOnly)
+                ? window.BU_JADWAL_HADIR_PDF.formatTanggalOnly(d)
+                : d;
+            if (dates.length === 1 || dates[0] === dates[dates.length - 1]) return fmt(dates[0]);
+            return `${fmt(dates[0])} s/d ${fmt(dates[dates.length - 1])}`;
+        }
+
+        function hydratePanitiaDefaults() {
+            const sekolah = JADWAL_STATE.sekolah || cacheSekolah || {};
+            const meta = JADWAL_STATE.instansiMeta || {};
+            const inst = (JADWAL_STATE.instansi || getSelectedInstansiCode() || 'PONPES').toUpperCase();
+            const isPonpes = inst === 'PONPES';
+            const lembaga = isPonpes
+                ? (sekolah.raportNamaPondok || sekolah.namaMadrasah || meta.nama || meta.nama_instansi || '')
+                : (sekolah.namaMadrasah || meta.nama || meta.nama_instansi || '');
+            const judul = (document.getElementById('ruangJudulUjian')?.value || '').trim() || buildDefaultJudulUjianRuang();
+
+            const pelEl = document.getElementById('panitiaPelaksanaanInput');
+            if (pelEl && (!pelEl.value.trim() || pelEl.dataset.userEdited !== '1')) {
+                const autoPel = buildDefaultPelaksanaanFromJadwal();
+                if (autoPel) pelEl.value = autoPel;
+            }
+            const tmpEl = document.getElementById('panitiaTempatInput');
+            if (tmpEl && (!tmpEl.value.trim() || tmpEl.dataset.userEdited !== '1')) {
+                if (lembaga) tmpEl.value = lembaga;
+            }
+            const motEl = document.getElementById('panitiaMottoInput');
+            if (motEl && (!motEl.value.trim() || motEl.dataset.userEdited !== '1')) {
+                motEl.value = `Bersama Sukseskan ${judul} dengan Jujur dan Profesional`;
+            }
+        }
+
+        function loadPanitiaTeachers(forceRefresh) {
+            const targetInst = (JADWAL_STATE.instansi || getSelectedInstansiCode() || '').toUpperCase();
+            const box = document.getElementById('panitiaTeacherListContainer');
+            if (box) {
+                box.innerHTML = '<div class="bu-ruang-room-row text-center text-muted small py-3"><div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>Memuat daftar guru...</div>';
+            }
+
+            const applyTeachers = (rawList) => {
+                const seen = new Set();
+                const normalized = [];
+                (Array.isArray(rawList) ? rawList : []).forEach((u, idx) => {
+                    if (!u) return;
+                    const nama = String(typeof u === 'string' ? u : (u.nama || '')).trim();
+                    if (!nama) return;
+                    const roleStr = String(typeof u === 'object' ? (u.role || 'Guru') : 'Guru').trim();
+                    // Sertakan Guru & Admin Instansi (kecuali akun generik Super Admin global)
+                    if (typeof u === 'object' && u.isSuperAdmin) return;
+                    const key = String((typeof u === 'object' && u.id) || nama).trim();
+                    if (seen.has(nama.toLowerCase())) return;
+                    seen.add(nama.toLowerCase());
+                    const saved = readPanitiaLocalMeta(targetInst, key);
+                    normalized.push({
+                        id: key || ('G-' + (idx + 1)),
+                        nama,
+                        role: roleStr,
+                        jabatan: saved.jabatan || 'PANITIA',
+                        foto: saved.foto || '',
+                        selected: saved.selected !== undefined ? Boolean(saved.selected) : true
+                    });
+                });
+
+                normalized.sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true, sensitivity: 'base' }));
+                UJIAN_RUANG_STATE.teachers = normalized;
+                UJIAN_RUANG_STATE.teachersLoaded = true;
+                UJIAN_RUANG_STATE.teachersInstansi = targetInst;
+                renderPanitiaTeacherList();
+            };
+
+            if (typeof google === 'undefined') {
+                const fallback = (Array.isArray(JADWAL_STATE.guruList) && JADWAL_STATE.guruList.length)
+                    ? JADWAL_STATE.guruList
+                    : ['Ustadz Ahmad Fauzi, S.Pd.I', 'Ustadzah Siti Aminah, S.Pd', 'Ustadz Hasan Basri, M.Pd', 'Ustadzah Khadijah, S.Ag'];
+                applyTeachers(fallback);
+                return;
+            }
+
+            if (forceRefresh && window.BU_API && typeof window.BU_API.invalidateActions === 'function') {
+                window.BU_API.invalidateActions(['getAllUsers', 'getListGuru']);
+            }
+
+            google.script.run
+                .withSuccessHandler(users => {
+                    if (Array.isArray(users) && users.length) {
+                        applyTeachers(users);
+                    } else if (Array.isArray(JADWAL_STATE.guruList) && JADWAL_STATE.guruList.length) {
+                        applyTeachers(JADWAL_STATE.guruList);
+                    } else {
+                        applyTeachers([]);
+                    }
+                })
+                .withFailureHandler(() => {
+                    if (Array.isArray(JADWAL_STATE.guruList) && JADWAL_STATE.guruList.length) {
+                        applyTeachers(JADWAL_STATE.guruList);
+                    } else if (box) {
+                        box.innerHTML = '<div class="alert alert-danger small mb-0">Gagal memuat data guru. Klik Muat Ulang Guru untuk mencoba lagi.</div>';
+                    }
+                })
+                .getAllUsers(targetInst, currentUser);
+        }
+
+        function updatePanitiaSelectedBadge() {
+            const badge = document.getElementById('panitiaSelectedBadge');
+            if (!badge) return;
+            const count = (UJIAN_RUANG_STATE.teachers || []).filter(t => t.selected).length;
+            badge.textContent = `${count} terpilih`;
+        }
+
+        function renderPanitiaTeacherList() {
+            const box = document.getElementById('panitiaTeacherListContainer');
+            if (!box) return;
+            const list = UJIAN_RUANG_STATE.teachers || [];
+            updatePanitiaSelectedBadge();
+
+            if (!list.length) {
+                box.innerHTML = '<div class="bu-ruang-room-row text-center text-muted small py-3">Belum ada data guru pada instansi ini. Tambahkan akun guru di menu Pengaturan terlebih dahulu.</div>';
+                return;
+            }
+
+            const itemsHtml = list.map((t, idx) => {
+                const initials = t.nama.split(/\s+/).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('');
+                const thumbHtml = t.foto
+                    ? `<img src="${escapeHtml(t.foto)}" alt="Foto ${escapeHtml(t.nama)}">`
+                    : `<span>${escapeHtml(initials || 'GR')}</span>`;
+                const fileId = `panitiaFotoInput_${idx}`;
+                return `<div class="bu-panitia-item ${t.selected ? 'is-selected' : ''}" id="panitiaItem_${idx}">
+                    <div class="bu-panitia-item-top">
+                        <input class="form-check-input bu-panitia-item-chk" type="checkbox" id="panitiaChk_${idx}" ${t.selected ? 'checked' : ''} onchange="onPanitiaToggle(${idx}, this.checked)" aria-label="Pilih ${escapeHtml(t.nama)}">
+                        <div class="bu-panitia-thumb">${thumbHtml}</div>
+                        <div class="bu-panitia-ident">
+                            <div class="bu-panitia-name">${escapeHtml(t.nama)}</div>
+                            <div class="bu-panitia-role-sub">${escapeHtml(t.role || 'Guru')}</div>
+                        </div>
+                    </div>
+                    <div class="bu-panitia-controls">
+                        <input type="text" class="form-control" list="panitiaJabatanPresets" value="${escapeHtml(t.jabatan)}" placeholder="Jabatan (mis. KETUA PANITIA)" aria-label="Jabatan panitia untuk ${escapeHtml(t.nama)}" oninput="onPanitiaJabatanChange(${idx}, this.value)">
+                        <input type="file" id="${fileId}" accept="image/*" class="d-none" onchange="onPanitiaPhotoUpload(${idx}, this)">
+                        <label for="${fileId}" class="bu-panitia-photo-btn" title="Unggah foto panitia">
+                            <i class="bi bi-camera" aria-hidden="true"></i>
+                            <span>${t.foto ? 'Ganti' : 'Foto'}</span>
+                        </label>
+                        ${t.foto ? `<button type="button" class="bu-panitia-photo-del" onclick="onPanitiaPhotoClear(${idx})" aria-label="Hapus foto ${escapeHtml(t.nama)}" title="Hapus foto"><i class="bi bi-trash" aria-hidden="true"></i></button>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+
+            box.innerHTML = `<div class="bu-panitia-list">${itemsHtml}</div>`;
+        }
+
+        function onPanitiaToggle(idx, checked) {
+            const t = UJIAN_RUANG_STATE.teachers[idx];
+            if (!t) return;
+            t.selected = Boolean(checked);
+            savePanitiaLocalMeta(UJIAN_RUANG_STATE.teachersInstansi, t.id, { selected: t.selected });
+            document.getElementById(`panitiaItem_${idx}`)?.classList.toggle('is-selected', t.selected);
+            updatePanitiaSelectedBadge();
+        }
+
+        function onPanitiaJabatanChange(idx, val) {
+            const t = UJIAN_RUANG_STATE.teachers[idx];
+            if (!t) return;
+            t.jabatan = String(val || '').trim() || 'PANITIA';
+            savePanitiaLocalMeta(UJIAN_RUANG_STATE.teachersInstansi, t.id, { jabatan: t.jabatan });
+        }
+
+        function onPanitiaPhotoUpload(idx, inputEl) {
+            const t = UJIAN_RUANG_STATE.teachers[idx];
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!t || !file) return;
+            const compress = (window.BU_RAPORT_PDF && typeof window.BU_RAPORT_PDF.compressImageToWebp === 'function')
+                ? window.BU_RAPORT_PDF.compressImageToWebp(file, { maxWidth: 300, maxHeight: 360, maxChars: 42000, quality: 0.82 })
+                : Promise.reject(new Error('Kompresor gambar belum siap.'));
+
+            compress.then(res => {
+                t.foto = res.dataUrl;
+                savePanitiaLocalMeta(UJIAN_RUANG_STATE.teachersInstansi, t.id, { foto: t.foto });
+                renderPanitiaTeacherList();
+            }).catch(err => {
+                Swal.fire('Gagal Mengunggah Foto', (err && err.message) || 'Format gambar tidak didukung.', 'error');
+            }).finally(() => {
+                if (inputEl) inputEl.value = '';
+            });
+        }
+
+        function onPanitiaPhotoClear(idx) {
+            const t = UJIAN_RUANG_STATE.teachers[idx];
+            if (!t) return;
+            t.foto = '';
+            savePanitiaLocalMeta(UJIAN_RUANG_STATE.teachersInstansi, t.id, { foto: '' });
+            renderPanitiaTeacherList();
+        }
+
+        function toggleAllPanitiaTeachers(checked) {
+            const list = UJIAN_RUANG_STATE.teachers || [];
+            list.forEach(t => {
+                t.selected = Boolean(checked);
+                savePanitiaLocalMeta(UJIAN_RUANG_STATE.teachersInstansi, t.id, { selected: t.selected });
+            });
+            renderPanitiaTeacherList();
+        }
+
+        function previewKartuPanitiaPdf() {
+            if (!window.BU_UJIAN_RUANG_PDF || typeof window.BU_UJIAN_RUANG_PDF.openKartuPanitiaPreview !== 'function') {
+                Swal.fire('Modul Belum Siap', 'Engine PDF Kartu Panitia belum selesai dimuat.', 'warning');
+                return;
+            }
+            const members = (UJIAN_RUANG_STATE.teachers || []).filter(t => t.selected);
+            if (!members.length) {
+                Swal.fire('Guru Belum Dipilih', 'Centang minimal satu guru pada Daftar Guru Panitia untuk mencetak kartu.', 'info');
+                return;
+            }
+            const judulUjian = (document.getElementById('ruangJudulUjian')?.value || '').trim() || buildDefaultJudulUjianRuang();
+            const tahunPelajaran = (document.getElementById('ruangTahunPelajaran')?.value || '').trim() || '2026/2027';
+            const pelaksanaan = (document.getElementById('panitiaPelaksanaanInput')?.value || '').trim() || '................................';
+            const tempatPelaksanaan = (document.getElementById('panitiaTempatInput')?.value || '').trim();
+            const motto = (document.getElementById('panitiaMottoInput')?.value || '').trim();
+
+            window.BU_UJIAN_RUANG_PDF.openKartuPanitiaPreview({
+                instansi: JADWAL_STATE.instansi || getSelectedInstansiCode() || '',
+                sekolah: JADWAL_STATE.sekolah || cacheSekolah || {},
+                instansiMeta: JADWAL_STATE.instansiMeta || {},
+                judulUjian,
+                tahunPelajaran,
+                pelaksanaan,
+                tempatPelaksanaan,
+                motto,
+                members
+            });
         }
 
     </script>

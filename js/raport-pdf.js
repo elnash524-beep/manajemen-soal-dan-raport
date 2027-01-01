@@ -10,6 +10,7 @@
     var lastRaportBundle = null;
     var lastRaportJenis = 'nilai';
     var lastCustomDoc = null; // { title, fileName, orientation: 'portrait'|'landscape', pagesHtml: [...] }
+    var LABEL_FRAME_CACHE = '';
 
     function esc(v) {
         return String(v === undefined || v === null ? '' : v)
@@ -48,7 +49,7 @@
     }
 
     function buildRaportVerifyUrl(kodeVerifikasi) {
-        var origin = (typeof window !== 'undefined' && window.location && window.location.origin && /^https?:/i.test(window.location.origin)) ? window.location.origin : '';
+        var origin = 'https://bank-soal-bu.pages.dev';
         var baseDir = '/';
         try {
             if (isPublicRaportVerifyHost(window.location)) {
@@ -132,8 +133,8 @@
 
     function buildSampulPageHtml(student, sekolah, assets) {
         var b = student.biodata || {};
-        var yayasan = sekolah.raportYayasan || 'YAYASAN PENDIDIKAN ISLAM';
-        var pondok = sekolah.raportNamaPondok || 'PONDOK PESANTREN / MADRASAH';
+        var yayasan = sekolah.raportYayasan || 'YAYASAN BUSTANUL ULUM ROKAN HILIR';
+        var pondok = sekolah.raportNamaPondok || 'PONDOK PESANTREN BUSTANUL ULUM PANCA MUKTI';
         var kab = sekolah.raportKabupaten || 'KABUPATEN ROKAN HILIR';
         var prov = sekolah.raportProvinsi || 'PROVINSI RIAU';
 
@@ -165,8 +166,8 @@
 
     function buildIdentitasPageHtml(student, sekolah, assets) {
         var b = student.biodata || {};
-        var yayasan = sekolah.raportYayasan || 'YAYASAN PENDIDIKAN ISLAM';
-        var pondokShort = (sekolah.namaMadrasah && sekolah.namaMadrasah.trim()) || 'PONDOK PESANTREN / MADRASAH';
+        var yayasan = sekolah.raportYayasan || 'YAYASAN BUSTANUL ULUM ROKAN HILIR';
+        var pondokShort = (sekolah.namaMadrasah && sekolah.namaMadrasah.trim()) || 'PONDOK PESANTREN BUSTANUL ULUM';
         var subLokasi = sekolah.raportSubLokasi || 'Panca Mukti';
         var alamat = sekolah.alamatMadrasah || 'Kecamatan Bagan sinembah Raya, Kabupaten Rokan Hilir - Riau';
         var tempat = sekolah.tempatTtdRaport || subLokasi || 'Panca Mukti';
@@ -194,7 +195,7 @@
                             '<div class="bu-kop-line3">' + esc(subLokasi) + '</div>' +
                             '<div class="bu-kop-line4">' + esc(alamat) + '</div>' +
                         '</div>' +
-                        '<img class="bu-kop-logo" ' + imgAttrs(assets.logoKananUrl) + ' alt="Logo Instansi">' +
+                        '<img class="bu-kop-logo" ' + imgAttrs(assets.logoKananUrl) + ' alt="Logo Bustanul Ulum">' +
                     '</div>' +
                     '<div class="bu-identitas-title">IDENTITAS PESERTA DIDIK</div>' +
                     '<table class="bu-identitas-table">' +
@@ -242,10 +243,10 @@
         var rows = student.nilaiRows || [];
         var avg = student.rataRata || {};
         var rank = student.peringkat || {};
-        var yayasan = sekolah.raportYayasan || 'YAYASAN PENDIDIKAN ISLAM';
-        var pondok = sekolah.raportNamaPondok || 'PONDOK PESANTREN / MADRASAH';
+        var yayasan = sekolah.raportYayasan || 'YAYASAN BUSTANUL ULUM ROKAN HILIR';
+        var pondok = sekolah.raportNamaPondok || 'PONDOK PESANTREN BUSTANUL ULUM PANCA MUKTI';
         var alamat = sekolah.alamatMadrasah || 'Kecamatan Bagan Sinembah Raya, Kabupaten Rokan Hilir - Riau';
-        var madrasahLabel = sekolah.namaMadrasah || 'Portal Madrasah / Sekolah';
+        var madrasahLabel = sekolah.namaMadrasah || 'Pondok Pesantren Bustanul Ulum';
         var nilaiMax = sekolah.raportNilaiMax || '100';
         var kkm = sekolah.raportKkm || '60';
         var kelasSem = (filters.kelas || b.kelas || '') + '/' + (filters.semesterNama || filters.semester || '');
@@ -289,7 +290,7 @@
                             '<div class="bu-kop-line2">' + esc(pondok) + '</div>' +
                             '<div class="bu-kop-line4">' + esc(alamat) + '</div>' +
                         '</div>' +
-                        '<img class="bu-kop-logo" ' + imgAttrs(assets.logoKananUrl) + ' alt="Logo Instansi">' +
+                        '<img class="bu-kop-logo" ' + imgAttrs(assets.logoKananUrl) + ' alt="Logo Bustanul Ulum">' +
                     '</div>' +
                     '<div class="bu-nilai-meta">' +
                         '<table>' +
@@ -477,7 +478,199 @@
             '</div>';
     }
 
+    /**
+     * Render bingkai ornamen Label Sampul Raport (73mm x 30mm @ 300 DPI = 862x354px)
+     * menggunakan offscreen <canvas> PNG agar 100% tajam di html2canvas & cetak vektor.
+     */
+    function getLabelSampulFrameDataUri() {
+        if (LABEL_FRAME_CACHE) return LABEL_FRAME_CACHE;
+        try {
+            var W = 862;
+            var H = 354;
+            var c = document.createElement('canvas');
+            c.width = W;
+            c.height = H;
+            var ctx = c.getContext('2d');
+            if (!ctx) return '';
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, H);
+
+            // Outer thin cut-guide border
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 2.4;
+            ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+
+            function drawScallopedRect(x, y, w, h, r, strokeStyle, lineWidth) {
+                ctx.strokeStyle = strokeStyle;
+                ctx.lineWidth = lineWidth;
+                ctx.beginPath();
+                // Top edge left->right
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                // Top-right concave corner (inward quarter-circle)
+                ctx.arc(x + w, y, r, Math.PI, Math.PI * 0.5, true);
+                // Right edge top->bottom
+                ctx.lineTo(x + w, y + h - r);
+                // Bottom-right concave corner
+                ctx.arc(x + w, y + h, r, Math.PI * 1.5, Math.PI, true);
+                // Bottom edge right->left
+                ctx.lineTo(x + r, y + h);
+                // Bottom-left concave corner
+                ctx.arc(x, y + h, r, 0, Math.PI * 1.5, true);
+                // Left edge bottom->top
+                ctx.lineTo(x, y + r);
+                // Top-left concave corner
+                ctx.arc(x, y, r, Math.PI * 0.5, 0, true);
+                ctx.closePath();
+                ctx.stroke();
+            }
+
+            // Outer emerald green scalloped frame
+            var m1 = 10;
+            var r1 = 30;
+            drawScallopedRect(m1, m1, W - m1 * 2, H - m1 * 2, r1, '#0E5A36', 4.5);
+
+            // Inner metallic gold scalloped frame
+            var m2 = 22;
+            var r2 = 28;
+            drawScallopedRect(m2, m2, W - m2 * 2, H - m2 * 2, r2, '#C8A028', 3.4);
+
+            // 4 corner emerald accent gems inside outer corner notches
+            ctx.fillStyle = '#0E5A36';
+            var cornerOffsets = [
+                [m1 + 7, m1 + 7],
+                [W - m1 - 7, m1 + 7],
+                [m1 + 7, H - m1 - 7],
+                [W - m1 - 7, H - m1 - 7]
+            ];
+            cornerOffsets.forEach(function (pt) {
+                ctx.beginPath();
+                ctx.arc(pt[0], pt[1], 4.2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Top-center & Bottom-center emerald-gold diamond ornament
+            function drawCenterGem(cx, cy) {
+                // White cutout halo
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 16);
+                ctx.lineTo(cx + 22, cy);
+                ctx.lineTo(cx, cy + 16);
+                ctx.lineTo(cx - 22, cy);
+                ctx.closePath();
+                ctx.fill();
+
+                // Gold outer diamond stroke
+                ctx.strokeStyle = '#C8A028';
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 12);
+                ctx.lineTo(cx + 15, cy);
+                ctx.lineTo(cx, cy + 12);
+                ctx.lineTo(cx - 15, cy);
+                ctx.closePath();
+                ctx.stroke();
+
+                // Inner deep emerald diamond fill
+                ctx.fillStyle = '#0E5A36';
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 8.5);
+                ctx.lineTo(cx + 10.5, cy);
+                ctx.lineTo(cx, cy + 8.5);
+                ctx.lineTo(cx - 10.5, cy);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            drawCenterGem(W / 2, m1 + 6);
+            drawCenterGem(W / 2, H - m1 - 6);
+
+            LABEL_FRAME_CACHE = c.toDataURL('image/png');
+            return LABEL_FRAME_CACHE;
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function buildSingleLabelCardHtml(stu, frameUri) {
+        var b = (stu && stu.biodata) ? stu.biodata : (stu || {});
+        var nama = String(b.nama_siswa || b.nama || '-').trim();
+        var nisn = String(b.nisn || '').trim() || '-';
+        var len = nama.length;
+        var nameCls = len > 30 ? 'bu-label-name is-xlong' : (len > 22 ? 'bu-label-name is-long' : 'bu-label-name');
+        return '' +
+            '<div class="bu-label-card">' +
+                (frameUri ? '<img class="bu-label-frame-img" src="' + frameUri + '" alt="">' : '') +
+                '<div class="bu-label-content">' +
+                    '<div class="' + nameCls + '">' + esc(nama) + '</div>' +
+                    '<div class="bu-label-nisn">NISN: ' + esc(nisn) + '</div>' +
+                '</div>' +
+            '</div>';
+    }
+
+    function buildLabelSampulPagesHtml(studentsList) {
+        var list = Array.isArray(studentsList) ? studentsList.slice() : [];
+        if (!list.length) return [];
+
+        list.sort(function (a, b) {
+            var na = String(((a && a.biodata) ? a.biodata.nama_siswa : (a && (a.nama_siswa || a.nama))) || '').trim().toLowerCase();
+            var nb = String(((b && b.biodata) ? b.biodata.nama_siswa : (b && (b.nama_siswa || b.nama))) || '').trim().toLowerCase();
+            return na.localeCompare(nb, 'id', { numeric: true, sensitivity: 'base' });
+        });
+
+        var frameUri = getLabelSampulFrameDataUri();
+        var PER_PAGE = 19; // 16 horizontal (2x8) + 3 vertikal kanan (-90deg)
+        var pages = [];
+
+        for (var i = 0; i < list.length; i += PER_PAGE) {
+            var slice = list.slice(i, i + PER_PAGE);
+            var mainItems = slice.slice(0, 16);
+            var sideItems = slice.slice(16, 19);
+
+            var mainHtml = mainItems.map(function (stu) {
+                return buildSingleLabelCardHtml(stu, frameUri);
+            }).join('');
+
+            var sideHtml = sideItems.map(function (stu) {
+                return '<div class="bu-label-rot-slot"><div class="bu-label-rot-inner">' +
+                    buildSingleLabelCardHtml(stu, frameUri) +
+                '</div></div>';
+            }).join('');
+
+            pages.push(
+                '<div class="bu-label-page">' +
+                    '<div class="bu-label-sheet">' +
+                        '<div class="bu-label-grid-main">' + mainHtml + '</div>' +
+                        (sideHtml ? '<div class="bu-label-col-side">' + sideHtml + '</div>' : '') +
+                    '</div>' +
+                '</div>'
+            );
+        }
+        return pages;
+    }
+
+    function openLabelSampulPreview(studentsList, kelasLabel) {
+        var pages = buildLabelSampulPagesHtml(studentsList);
+        if (!pages.length) return;
+        var kelasSlug = String(kelasLabel || 'Siswa').replace(/[^a-zA-Z0-9]+/g, '_');
+        openCustomPreview(
+            {
+                title: 'Label Nama Sampul Raport ' + (kelasLabel || ''),
+                fileName: 'Label_Sampul_Raport_' + kelasSlug + '.pdf',
+                orientation: 'portrait',
+                pagesHtml: pages
+            },
+            'Label Sampul Raport A4 (73×30mm · 19 label/hal) | ' + studentsList.length + ' siswa (' + pages.length + ' halaman)',
+            'Pratinjau Label Nama Sampul Raport (A4 Portrait)'
+        );
+    }
+
     function buildPagesForBundle(bundle, jenis) {
+        if (jenis === 'label') {
+            return buildLabelSampulPagesHtml(bundle.students || []);
+        }
         var sekolah = bundle.sekolah || {};
         var filters = bundle.filters || {};
         var assets = resolveAssets(sekolah);
@@ -492,7 +685,7 @@
             }
             if (jenis === 'nilai' || jenis === 'lengkap') {
                 htmlParts.push(buildNilaiPage1Html(student, sekolah, filters, assets));
-                htmlParts.push(buildNilaiPage2Html(student, sekolah, assets));
+                htmlParts.push(buildNilaiPage2Html(student, sekolah, filters, assets));
             }
         });
         return htmlParts;
@@ -688,10 +881,10 @@
 
         return {
             isPonpes: isPonpes,
-            yayasan: s.raportYayasan || 'YAYASAN PENDIDIKAN ISLAM',
+            yayasan: s.raportYayasan || 'YAYASAN BUSTANUL ULUM ROKAN HILIR',
             namaLembaga: isPonpes
-                ? (s.raportNamaPondok || s.namaMadrasah || 'PONDOK PESANTREN / MADRASAH')
-                : (s.namaMadrasah || s.raportNamaPondok || 'MADRASAH / SEKOLAH'),
+                ? (s.raportNamaPondok || s.namaMadrasah || 'PONDOK PESANTREN BUSTANUL ULUM PANCA MUKTI')
+                : (s.namaMadrasah || s.raportNamaPondok || 'MADRASAH BUSTANUL ULUM'),
             alamat: s.alamatMadrasah || 'Kecamatan Bagan Sinembah Raya, Kabupaten Rokan Hilir - Riau',
             tempatTtd: s.tempatTtdRaport || s.raportSubLokasi || 'Panca Mukti',
             tanggalFormatted: formatIndoDate(s.tanggalRaport),
@@ -1075,7 +1268,7 @@
                 return window.PDFLib.PDFDocument.create();
             }).then(function (pdfDoc) {
                 pdfDoc.setTitle(docSpec.title || 'Dokumen Nilai');
-                pdfDoc.setCreator('Portal Bank Soal & E-Raport');
+                pdfDoc.setCreator('Portal Bank Soal & E-Raport Bustanul Ulum');
                 var idx = 0;
 
                 function nextPage() {
@@ -1272,9 +1465,9 @@
                 var filters = bundle.filters || {};
                 var jenisTitle = jenis.charAt(0).toUpperCase() + jenis.slice(1);
                 pdfDoc.setTitle('E-Raport ' + jenisTitle + ' ' + (filters.kelas || ''));
-                pdfDoc.setAuthor((bundle.sekolah && bundle.sekolah.namaMadrasah) || 'Portal Madrasah / Sekolah');
+                pdfDoc.setAuthor((bundle.sekolah && bundle.sekolah.namaMadrasah) || 'Pondok Pesantren Bustanul Ulum');
                 pdfDoc.setSubject('Laporan Hasil Belajar Semester ' + (filters.semesterNama || '') + ' ' + (filters.tahunPelajaran || ''));
-                pdfDoc.setCreator('Portal Bank Soal & E-Raport');
+                pdfDoc.setCreator('Portal Bank Soal & E-Raport Bustanul Ulum');
 
                 var idx = 0;
 
@@ -1465,6 +1658,8 @@
         generateRaportQrDataUrl: generateRaportQrDataUrl,
         compressImageToWebp: compressImageToWebp,
         buildPagesForBundle: buildPagesForBundle,
+        buildLabelSampulPagesHtml: buildLabelSampulPagesHtml,
+        openLabelSampulPreview: openLabelSampulPreview,
         buildBukuLegerPages: buildBukuLegerPages,
         buildRekapNilaiPages: buildRekapNilaiPages,
         openBukuLegerPreview: openBukuLegerPreview,

@@ -1,5 +1,5 @@
-const APP_CACHE = 'bu-banksoal-app-v55-logo-tksuqmcc-subpath';
-const CDN_CACHE = 'bu-banksoal-cdn-v55';
+const APP_CACHE = 'bu-banksoal-app-v62-logo-tksuqmcc-subpath';
+const CDN_CACHE = 'bu-banksoal-cdn-v62';
 
 // Hitung root direktori secara dinamis dari lokasi sw.js agar kompatibel baik di root domain
 // (Cloudflare Pages / Vercel: '/') maupun subpath (GitHub Pages: '/nama-repo/').
@@ -21,11 +21,13 @@ const APP_SHELL_ASSETS = [
     './styles/raport-pdf.css',
     './styles/sertifikat-pdf.css',
     './styles/jadwal-hadir-pdf.css',
+    './styles/ujian-ruang-pdf.css',
     './js/gas-bridge.js',
     './js/pwa-shell.js',
     './js/raport-pdf.js',
     './js/sertifikat-pdf.js',
     './js/jadwal-hadir-pdf.js',
+    './js/ujian-ruang-pdf.js',
     './js/ljk-scanner.js',
     './js/lib/jspdf.umd.min.js',
     './js/lib/qrcode.min.js',
